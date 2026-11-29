@@ -73,6 +73,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make("Подписки")->icon(
                     "heroicon-o-credit-card",
                 ),
+                NavigationGroup::make("Платежи"),
             ])
             ->middleware([
                 EncryptCookies::class,

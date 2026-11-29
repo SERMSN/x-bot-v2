@@ -80,6 +80,7 @@ cd /var/www/x-bot.su/src
 /opt/php84/bin/php artisan key:generate
 /opt/php84/bin/php artisan migrate --force
 /opt/php84/bin/php artisan db:seed --class=SubscriptionPlanSeeder --force
+/opt/php84/bin/php artisan db:seed --class=PaymentCatalogSeeder --force
 /opt/php84/bin/php artisan optimize:clear
 /opt/php84/bin/php artisan config:cache
 /opt/php84/bin/php artisan route:cache

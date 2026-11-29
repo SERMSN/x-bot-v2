@@ -5,6 +5,7 @@ namespace App\Services\Telegram\Handlers;
 use DefStudio\Telegraph\Handlers\EmptyWebhookHandler;
 use DefStudio\Telegraph\Handlers\WebhookHandler;
 use DefStudio\Telegraph\Models\TelegraphBot;
+use App\Payments\Telegram\PaymentWebhookRouter;
 use Illuminate\Http\Request;
 
 class Handler extends WebhookHandler
@@ -18,6 +19,13 @@ class Handler extends WebhookHandler
 
     public function handle(Request $request, TelegraphBot $bot): void
     {
+        $paymentRouter = app(PaymentWebhookRouter::class);
+
+        if ($paymentRouter->handles($request)) {
+            $paymentRouter->handle($request, $bot);
+            return;
+        }
+
         $handler = $this->getHandler($bot->handler_class);
         $handlerInstance = app()->make($handler);
         $handlerInstance->handle($request, $bot);

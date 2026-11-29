@@ -23,5 +23,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(SubscriptionPlanSeeder::class);
+        $this->call(PaymentCatalogSeeder::class);
     }
 }

@@ -365,6 +365,15 @@ x-bot-v2/
   - `PsychologistSafetyService` — кризисные фразы;
   - `DeepSeekChatService` — отдельный API-клиент с `PSYCHOLOGIST_DEEPSEEK_API_KEY`.
 
+### Payments module
+- Namespace: `App\Payments`.
+- Не зависит от Telegram/Telegraph: работает с `customer_key`, `product_code`, `provider`.
+- Таблицы: `payment_customers`, `payment_products`, `payment_prices`, `payment_provider_accounts`, `payment_intents`, `payment_events`, `payment_entitlements`, `payment_entitlement_ledger`, `payment_outbox`.
+- Провайдеры: `PaymentProvider` + `TelegramStarsProvider`.
+- Telegram-адаптер: `PaymentWebhookRouter` перехватывает `pre_checkout_query` и `successful_payment` до бизнес-обработчика бота.
+- Админка: `/admin` → «Платежи».
+- VIN использует `vin_report` entitlement; legacy `full_reports_remaining` лениво переносится в ledger.
+
 ## Services
 
 ### `App\Services\Telegram\Services\WeatherService`

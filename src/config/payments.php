@@ -1,0 +1,27 @@
+<?php
+
+return [
+    "default_provider" => env("PAYMENTS_DEFAULT_PROVIDER", "telegram_stars"),
+
+    "providers" => [
+        "telegram_stars" => [
+            "enabled" => env("PAYMENTS_STARS_ENABLED", true),
+            "currency" => "XTR",
+            "provider_token" => "",
+        ],
+    ],
+
+    "vin" => [
+        "product_prefix" => env("PAYMENTS_VIN_PRODUCT_PREFIX", "vin.reports."),
+        "entitlement_type" => "vin_report",
+        "stars_rub_rate" => (float) env("PAYMENTS_STARS_RUB_RATE", 1.5),
+    ],
+
+    "legacy" => [
+        "import_vin_balances" => env("PAYMENTS_IMPORT_VIN_BALANCES", true),
+    ],
+
+    "outbox" => [
+        "enabled" => env("PAYMENTS_OUTBOX_ENABLED", true),
+    ],
+];

@@ -9,6 +9,7 @@
 - бот психологической поддержки «Тихо» (отдельный handler, память и приватные логи);
 - админ-панель Filament для управления ботами, чатами, настройками и логами;
 - универсальные тарифы подписок для ботов с ценой в рублях;
+- отдельный модуль платежей с Telegram Stars, entitlement ledger и админкой;
 - логирование технических событий в БД; для бота «Тихо» без текста переписки;
 - планировщик погодных уведомлений;
 - Docker Compose для локального запуска;
@@ -95,6 +96,7 @@ docker-compose exec php php artisan migrate
 - `DEEPSEEK_API_KEY` (или ключ в `bot_settings`, см. ниже)
 - `DEEPSEEK_*`, `VIN_VISION_*`
 - `PSYCHOLOGIST_DEEPSEEK_API_KEY` и `PSYCHOLOGIST_*`
+- `PAYMENTS_*`
 
 ### Через таблицу `bot_settings`
 Настройки задаются отдельно для каждого бота в админке:
@@ -188,6 +190,19 @@ docker-compose exec php php artisan migrate
 - `PSYCHOLOGIST_DEEPSEEK_API_KEY` — отдельный ключ DeepSeek для этого бота;
 - `PSYCHOLOGIST_DEEPSEEK_MODEL` — по умолчанию `deepseek-flash`;
 - `PSYCHOLOGIST_*` — таймауты, лимиты контекста и порог суммаризации.
+
+### Payments module
+Отдельный модуль для оплаты в ботах:
+- `payment_customers`, `payment_products`, `payment_prices`;
+- `payment_intents`, `payment_events`;
+- `payment_entitlements` + `payment_entitlement_ledger`;
+- `payment_outbox`;
+- Telegram Stars adapter;
+- админка `/admin` → «Платежи».
+
+VIN-бот использует модуль для пакетов отчётов. Mini App-покупка отключена: оплата идёт нативным Telegram-инвойсом в Stars.
+
+Подробнее: [docs/payments-module.md](docs/payments-module.md).
 
 ### Divination bot
 Возможности:

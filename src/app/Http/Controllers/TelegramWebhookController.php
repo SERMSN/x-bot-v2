@@ -52,7 +52,10 @@ class TelegramWebhookController extends Controller
                 return response()->json(["error" => "Bot not found"], 404);
             }
 
-            if ($updateId !== null) {
+            $isPaymentUpdate = $request->has("pre_checkout_query")
+                || $request->input("message.successful_payment") !== null;
+
+            if ($updateId !== null && !$isPaymentUpdate) {
                 $cacheKey = "telegram:webhook:bot:{$bot->id}:update:{$updateId}";
                 $isNew = Cache::add(
                     $cacheKey,

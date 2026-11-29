@@ -2,6 +2,9 @@
 
 namespace App\Services\Telegram\Handlers;
 
+use App\Models\PaymentProduct;
+use App\Payments\Services\PaymentService;
+use App\Payments\Support\CustomerKey;
 use App\Services\Telegram\Messages\VinMessageBuilder;
 use App\Services\Telegram\Services\ReportBalanceService;
 use App\Services\Telegram\Services\VinSubscriptionService;
@@ -134,12 +137,18 @@ class VinBotHandler extends WebhookHandler
 
         $action = CallbackAction::parse($callbackData);
 
+        if (preg_match('/^vin_buy_([1-9][0-9]*)$/', $action, $matches) === 1) {
+            $this->buyPackage((int) $matches[1]);
+            return;
+        }
+
         app(BotCommandRouter::class)->dispatch(
             $action,
             [
                 "check_vin" => fn () => $this->promptVinInput(),
                 "help" => fn () => $this->help(),
                 "start" => fn () => $this->start(),
+                "vin_packages" => fn () => $this->showPackages(),
                 "confirm_photo_vin" => fn () => $this->confirmPhotoVin(),
                 "cancel_photo_vin" => fn () => $this->cancelPhotoVin(),
             ],
@@ -328,6 +337,104 @@ class VinBotHandler extends WebhookHandler
         return $this->message?->from()?->id();
     }
 
+    private function showPackages(): void
+    {
+        $prefix = (string) config("payments.vin.product_prefix", "vin.reports.");
+
+        $products = PaymentProduct::query()
+            ->active()
+            ->where("code", "like", $prefix . "%")
+            ->with(["prices" => fn ($query) => $query
+                ->where("provider", "telegram_stars")
+                ->where("is_active", true)])
+            ->orderBy("entitlement_quantity")
+            ->get();
+
+        $options = [];
+        foreach ($products as $product) {
+            $price = $product->prices->first();
+            if ($price === null) {
+                continue;
+            }
+
+            $options[] = [
+                "id" => (int) $product->id,
+                "label" => "{$product->name} — {$price->amount_minor} ⭐",
+            ];
+        }
+
+        if ($options === []) {
+            $message = "Пакеты отчётов пока недоступны. Попробуйте позже.";
+            $this->chat->markdown($message)->send();
+            $this->logOutgoing($message, [
+                "handler_action" => "vin_packages_empty",
+                "is_error" => true,
+            ]);
+            return;
+        }
+
+        $message = $this->messages()->packagesText();
+        $this->chat
+            ->markdown($message)
+            ->keyboard($this->messages()->packagesKeyboard($options))
+            ->send();
+
+        $this->logOutgoing($message, ["handler_action" => "vin_packages"]);
+    }
+
+    private function buyPackage(int $productId): void
+    {
+        try {
+            $product = PaymentProduct::query()
+                ->active()
+                ->whereKey($productId)
+                ->firstOrFail();
+
+            $payments = app(PaymentService::class);
+            $intent = $payments->createIntent(
+                CustomerKey::telegram(
+                    (int) $this->bot->id,
+                    (string) ($this->chat->chat_id ?? ""),
+                ),
+                (string) $product->code,
+                "telegram_stars",
+                ["source" => "vin_bot"],
+            );
+
+            $instruction = $payments->instruction($intent);
+
+            $this->chat
+                ->invoice($instruction->title)
+                ->description($instruction->description)
+                ->payload($instruction->payload)
+                ->currency($instruction->currency)
+                ->providerToken($instruction->providerToken)
+                ->addItem(
+                    $instruction->prices[0]["label"],
+                    (int) $instruction->prices[0]["amount"],
+                )
+                ->send();
+
+            $this->logOutgoing("Выставлен счёт на пакет VIN", [
+                "handler_action" => "vin_invoice_created",
+                "product_code" => $product->code,
+                "intent_uuid" => $intent->uuid,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("VIN payment invoice failed", [
+                "error_class" => $e::class,
+                "product_id" => $productId,
+            ]);
+
+            $message = "Не удалось выставить счёт. Попробуйте ещё раз позже.";
+            $this->chat->markdown($message)->send();
+            $this->logOutgoing($message, [
+                "handler_action" => "vin_invoice_failed",
+                "is_error" => true,
+            ]);
+        }
+    }
+
     private function processVin(string $vin): void
     {
         $fullReportAllowed = false;
@@ -346,6 +453,7 @@ class VinBotHandler extends WebhookHandler
                     (int) $this->bot->id,
                     $vin,
                     $carData,
+                    "vin:{$this->bot->id}:{$this->chat->id}:{$this->request->input('update_id')}",
                 );
                 $fullReportAllowed = $consumeResult !== null;
                 $remainingAfterUse = $fullReportAllowed

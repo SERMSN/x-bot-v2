@@ -25,7 +25,8 @@ class VinMessageBuilder
             "/vin — Ввести VIN\n\n" .
             "VIN должен содержать 17 символов: A-Z и 0-9, без I/O/Q.\n\n" .
             "Бесплатно доступны: VIN, марка, модель и год выпуска.\n" .
-            "Полный отчет содержит дополнительные данные и списывается с баланса отчетов.\n\n" .
+            "Полный отчет содержит дополнительные данные и списывается с баланса отчетов.\n" .
+            "Пакеты отчетов можно купить прямо в боте через Telegram Stars.\n\n" .
             "Для отмены отправьте: *Отмена*.";
     }
 
@@ -202,7 +203,7 @@ class VinMessageBuilder
             ->buttons([
                 Button::make("🔍 Проверить VIN")->action("check_vin"),
                 Button::make("❓ Помощь")->action("help"),
-                Button::make($this->subscriptionButtonLabel($reportsRemaining))->webApp($this->miniAppUrl($botId, $chatId)),
+                Button::make($this->subscriptionButtonLabel($reportsRemaining))->action("vin_packages"),
             ])
             ->chunk(2);
     }
@@ -212,7 +213,7 @@ class VinMessageBuilder
         return Keyboard::make()
             ->buttons([
                 Button::make("🔍 Проверить VIN")->action("check_vin"),
-                Button::make($this->subscriptionButtonLabel($reportsRemaining))->webApp($this->miniAppUrl($botId, $chatId)),
+                Button::make($this->subscriptionButtonLabel($reportsRemaining))->action("vin_packages"),
                 Button::make("🏠 На главную")->action("start"),
             ])
             ->chunk(2);
@@ -240,7 +241,7 @@ class VinMessageBuilder
         return Keyboard::make()
             ->buttons([
                 Button::make("🔍 Проверить еще")->action("check_vin"),
-                Button::make($this->subscriptionButtonLabel($reportsRemaining))->webApp($this->miniAppUrl($botId, $chatId)),
+                Button::make($this->subscriptionButtonLabel($reportsRemaining))->action("vin_packages"),
                 Button::make("🏠 На главную")->action("start"),
             ])
             ->chunk(2);
@@ -256,15 +257,25 @@ class VinMessageBuilder
             ->chunk(2);
     }
 
-    public function miniAppUrl(?int $botId = null, ?string $chatId = null): string
+    public function packagesText(): string
     {
-        $url = "https://x-bot.su/vin-mini-app";
+        return "💳 *Пакеты отчётов*\n\n"
+            . "Выберите пакет. Оплата проходит внутри Telegram через Stars.\n"
+            . "После оплаты отчёты сразу появятся на балансе.";
+    }
 
-        if ($botId !== null && $botId > 0 && $chatId !== null && $chatId !== '') {
-            $url .= "?bot_id=" . urlencode((string) $botId) . "&chat_id=" . urlencode((string) $chatId);
+    /**
+     * @param array<int, array{id: int, label: string}> $options
+     */
+    public function packagesKeyboard(array $options): Keyboard
+    {
+        $buttons = [];
+        foreach ($options as $option) {
+            $buttons[] = Button::make($option["label"])
+                ->action("vin_buy_{$option["id"]}");
         }
 
-        return $url;
+        return Keyboard::make()->buttons($buttons)->chunk(1);
     }
 
     public function subscriptionButtonLabel(?int $reportsRemaining = null): string
