@@ -60,6 +60,27 @@ class VinBotHandler extends WebhookHandler
         $this->logOutgoing($message, ["handler_action" => "help"]);
     }
 
+    public function paysupport(): void
+    {
+        $message = $this->messages()->paymentSupportText();
+        $this->chat->markdown($message)->send();
+        $this->logOutgoing($message, ["handler_action" => "paysupport"]);
+    }
+
+    public function terms(): void
+    {
+        $message = $this->messages()->termsText();
+        $this->chat->markdown($message)->send();
+        $this->logOutgoing($message, ["handler_action" => "terms"]);
+    }
+
+    public function support(): void
+    {
+        $message = $this->messages()->supportText();
+        $this->chat->markdown($message)->send();
+        $this->logOutgoing($message, ["handler_action" => "support"]);
+    }
+
     public function vin(): void
     {
         $this->promptVinInput();
