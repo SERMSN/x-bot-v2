@@ -179,6 +179,33 @@ class PsychologistBotHandler extends WebhookHandler
         );
     }
 
+    public function paysupport(): void
+    {
+        $this->sendIntentional(
+            $this->messages->paymentSupportText(),
+            $this->messages->helpKeyboard(),
+            "paysupport",
+        );
+    }
+
+    public function terms(): void
+    {
+        $this->sendIntentional(
+            $this->messages->termsText(),
+            $this->messages->helpKeyboard(),
+            "terms",
+        );
+    }
+
+    public function support(): void
+    {
+        $this->sendIntentional(
+            $this->messages->supportText(),
+            $this->messages->helpKeyboard(),
+            "support",
+        );
+    }
+
     public function crisis(): void
     {
         $this->sendIntentional(
