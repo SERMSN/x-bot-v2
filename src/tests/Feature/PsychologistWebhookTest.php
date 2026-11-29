@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\ChatLog;
+use App\Models\PaymentEntitlement;
 use App\Models\PsychologistProfile;
 use App\Models\TelegramBot;
 use App\Models\TelegraphChat;
+use App\Payments\Services\EntitlementService;
+use App\Payments\Support\CustomerKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -115,5 +119,70 @@ class PsychologistWebhookTest extends TestCase
                 ->firstOrFail()
                 ->message_text,
         );
+    }
+
+    public function test_a_paid_message_is_consumed_after_a_successful_reply(): void
+    {
+        Cache::flush();
+
+        config([
+            "psychologist.api.key" => "test-key",
+            "psychologist.api.base_url" => "https://api.deepseek.com",
+            "psychologist.api.model" => "deepseek-flash",
+        ]);
+
+        $bot = TelegramBot::query()->create([
+            "token" => "123456:psychologist-paid-token",
+            "name" => "Тихо",
+            "handler_class" => "psychologist",
+        ]);
+        $chat = TelegraphChat::query()->create([
+            "telegraph_bot_id" => $bot->id,
+            "chat_id" => "7007",
+            "name" => "Paid chat",
+        ]);
+        $profile = PsychologistProfile::query()->create([
+            "telegraph_bot_id" => $bot->id,
+            "telegraph_chat_id" => $chat->id,
+            "consent_at" => now(),
+        ]);
+
+        app(EntitlementService::class)->grantManual(
+            CustomerKey::telegram($bot->id, $chat->chat_id),
+            "psychologist_message",
+            2,
+            "test:psychologist:paid",
+        );
+
+        Http::fake([
+            "api.telegram.org/*" => Http::response(["ok" => true, "result" => ["message_id" => 1]]),
+            "api.deepseek.com/*" => Http::response([
+                "choices" => [[
+                    "message" => ["content" => "Я рядом. Что сейчас происходит?"],
+                ]],
+                "usage" => ["prompt_tokens" => 100, "completion_tokens" => 20],
+            ]),
+        ]);
+        Http::preventStrayRequests();
+
+        $this->postJson(
+            route("webhook.telegram.token", ["token" => $bot->token]),
+            [
+                "update_id" => 9100,
+                "message" => [
+                    "message_id" => 21,
+                    "date" => time(),
+                    "text" => "Мне тревожно",
+                    "from" => ["id" => 7007],
+                    "chat" => ["id" => 7007, "type" => "private"],
+                ],
+            ],
+        )->assertOk();
+
+        $this->assertSame(1, PaymentEntitlement::query()->firstOrFail()->quantity_used);
+        $this->assertDatabaseHas("psychologist_sessions", [
+            "psychologist_profile_id" => $profile->id,
+            "user_messages" => 1,
+        ]);
     }
 }

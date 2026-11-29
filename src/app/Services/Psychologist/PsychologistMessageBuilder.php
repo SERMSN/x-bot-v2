@@ -15,6 +15,7 @@ class PsychologistMessageBuilder
     public const BTN_MOOD = "📊 Дневник";
     public const BTN_HELP = "🆘 Помощь";
     public const BTN_SETTINGS = "⚙️ Настройки";
+    public const BTN_PACKAGES = "💳 Пакеты";
 
     public function consentText(): string
     {
@@ -39,7 +40,8 @@ class PsychologistMessageBuilder
             . "• «Дневник» — отметить настроение по шкале 1–10.\n"
             . "• «Настройки» — выбрать стиль общения.\n"
             . "• «Начать заново» — новая сессия, память сохраняется.\n"
-            . "• «Забыть переписку» — удалить память.\n\n"
+            . "• «Забыть переписку» — удалить память.\n"
+            . "• «Пакеты» — купить сообщения для разговора.\n\n"
             . "Я не ставлю диагнозы, не назначаю лекарства и не заменяю терапию. В кризисной ситуации звони 112 или 103.\n\n"
             . "Память можно удалить в любой момент — кнопка «Забыть переписку».";
     }
@@ -143,6 +145,38 @@ class PsychologistMessageBuilder
         return "Хорошо, буду общаться {$label}. Если захочешь изменить — открой «Настройки».";
     }
 
+    public function balanceLine(int $remaining): string
+    {
+        return "Остаток сообщений: {$remaining}.";
+    }
+
+    public function noMessagesText(int $remaining = 0): string
+    {
+        return "Сейчас у тебя {$remaining} сообщений.\n\n"
+            . "Можно выбрать пакет — после оплаты сообщения сразу появятся в чате.";
+    }
+
+    public function packagesText(): string
+    {
+        return "💳 *Пакеты сообщений*\n\n"
+            . "Выбери пакет. Оплата проходит внутри Telegram через Stars.\n"
+            . "Сообщения не сгорают и остаются на балансе.";
+    }
+
+    /**
+     * @param array<int, array{id: int, label: string}> $options
+     */
+    public function packagesKeyboard(array $options): Keyboard
+    {
+        $buttons = [];
+        foreach ($options as $option) {
+            $buttons[] = Button::make($option["label"])
+                ->action("psychologist_buy_{$option["id"]}");
+        }
+
+        return Keyboard::make()->buttons($buttons)->chunk(1);
+    }
+
     public function summaryEmptyText(): string
     {
         return "Пока нечего подводить: в текущей сессии ещё нет разговора. Можно просто начать.";
@@ -168,6 +202,7 @@ class PsychologistMessageBuilder
                 ReplyButton::make(self::BTN_MOOD),
                 ReplyButton::make(self::BTN_HELP),
                 ReplyButton::make(self::BTN_SETTINGS),
+                ReplyButton::make(self::BTN_PACKAGES),
             ])
             ->chunk(2)
             ->resize(true)

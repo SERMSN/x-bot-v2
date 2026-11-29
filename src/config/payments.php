@@ -17,6 +17,14 @@ return [
         "stars_rub_rate" => (float) env("PAYMENTS_STARS_RUB_RATE", 1.5),
     ],
 
+    "psychologist" => [
+        "product_prefix" => env(
+            "PAYMENTS_PSYCHOLOGIST_PRODUCT_PREFIX",
+            "psychologist.messages.",
+        ),
+        "entitlement_type" => "psychologist_message",
+    ],
+
     "legacy" => [
         "import_vin_balances" => env("PAYMENTS_IMPORT_VIN_BALANCES", true),
     ],

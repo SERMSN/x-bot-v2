@@ -26,6 +26,8 @@ class PaymentCatalogSeeder extends Seeder
             ]);
         }
 
+        $this->seedPsychologistProducts();
+
         foreach ($plans as $plan) {
             $count = max(1, (int) $plan->report_count);
             $product = PaymentProduct::query()->updateOrCreate(
@@ -68,4 +70,56 @@ class PaymentCatalogSeeder extends Seeder
             );
         }
     }
+    private function seedPsychologistProducts(): void
+    {
+        $products = [
+            [
+                "code" => "psychologist.messages.100",
+                "name" => "100 сообщений",
+                "description" => "Пакет из 100 сообщений для разговора с «Тихо».",
+                "quantity" => 100,
+                "stars" => 250,
+            ],
+            [
+                "code" => "psychologist.messages.500",
+                "name" => "500 сообщений",
+                "description" => "Пакет из 500 сообщений для разговора с «Тихо».",
+                "quantity" => 500,
+                "stars" => 990,
+            ],
+        ];
+
+        foreach ($products as $item) {
+            $product = PaymentProduct::query()->updateOrCreate(
+                ["code" => $item["code"]],
+                [
+                    "name" => $item["name"],
+                    "description" => $item["description"],
+                    "type" => "credit_pack",
+                    "entitlement_type" => (string) config(
+                        "payments.psychologist.entitlement_type",
+                        "psychologist_message",
+                    ),
+                    "entitlement_quantity" => $item["quantity"],
+                    "entitlement_duration_days" => null,
+                    "is_active" => true,
+                    "meta" => ["source" => "psychologist_catalog"],
+                ],
+            );
+
+            PaymentPrice::query()->updateOrCreate(
+                [
+                    "payment_product_id" => $product->id,
+                    "provider" => "telegram_stars",
+                    "currency" => "XTR",
+                ],
+                [
+                    "amount_minor" => $item["stars"],
+                    "is_active" => true,
+                    "meta" => ["source" => "psychologist_catalog"],
+                ],
+            );
+        }
+    }
+
 }

@@ -12,12 +12,12 @@ class PaymentCatalogSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_creates_vin_stars_catalog(): void
+    public function test_it_creates_the_payment_catalog(): void
     {
         $this->seed(PaymentCatalogSeeder::class);
 
-        $this->assertSame(5, PaymentProduct::query()->count());
-        $this->assertSame(5, PaymentPrice::query()->count());
+        $this->assertSame(7, PaymentProduct::query()->count());
+        $this->assertSame(7, PaymentPrice::query()->count());
         $this->assertDatabaseHas("payment_products", [
             "code" => "vin.reports.10",
             "entitlement_type" => "vin_report",
@@ -26,6 +26,16 @@ class PaymentCatalogSeederTest extends TestCase
         $this->assertDatabaseHas("payment_prices", [
             "provider" => "telegram_stars",
             "currency" => "XTR",
+        ]);
+        $this->assertDatabaseHas("payment_products", [
+            "code" => "psychologist.messages.100",
+            "entitlement_type" => "psychologist_message",
+            "entitlement_quantity" => 100,
+        ]);
+        $this->assertDatabaseHas("payment_products", [
+            "code" => "psychologist.messages.500",
+            "entitlement_type" => "psychologist_message",
+            "entitlement_quantity" => 500,
         ]);
     }
 }

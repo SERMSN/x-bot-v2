@@ -2,9 +2,13 @@
 
 namespace App\Services\Telegram\Handlers;
 
+use App\Models\PaymentProduct;
 use App\Models\PsychologistEvent;
 use App\Models\PsychologistMoodEntry;
 use App\Models\PsychologistProfile;
+use App\Payments\Services\EntitlementService;
+use App\Payments\Services\PaymentService;
+use App\Payments\Support\CustomerKey;
 use App\Services\Psychologist\PsychologistConversationService;
 use App\Services\Psychologist\PsychologistMessageBuilder;
 use App\Services\Psychologist\PsychologistSafetyService;
@@ -21,6 +25,8 @@ class PsychologistBotHandler extends WebhookHandler
     protected PsychologistConversationService $conversationService;
     protected PsychologistMessageBuilder $messages;
     protected PsychologistSafetyService $safety;
+    protected EntitlementService $entitlements;
+    protected PaymentService $payments;
 
     public function __construct()
     {
@@ -29,6 +35,8 @@ class PsychologistBotHandler extends WebhookHandler
         $this->conversationService = app(PsychologistConversationService::class);
         $this->messages = app(PsychologistMessageBuilder::class);
         $this->safety = app(PsychologistSafetyService::class);
+        $this->entitlements = app(EntitlementService::class);
+        $this->payments = app(PaymentService::class);
     }
 
     public function start(): void
@@ -45,10 +53,16 @@ class PsychologistBotHandler extends WebhookHandler
         }
 
         $this->conversationService->resetSession($profile);
+        $balance = $this->remainingMessages($profile);
+
         $this->sendTextWithReplyKeyboard(
-            $this->messages->startText(),
+            $this->messages->startText() . "\n\n" . $this->messages->balanceLine($balance),
             "start",
         );
+
+        if ($balance < 1) {
+            $this->showPackages();
+        }
     }
 
     public function reset(): void
@@ -61,11 +75,18 @@ class PsychologistBotHandler extends WebhookHandler
         }
 
         $this->conversationService->resetSession($profile);
+        $balance = $this->remainingMessages($profile);
+
         $this->sendTextWithReplyKeyboard(
             "Начнём с чистого листа. Память о прошлых темах сохранена.\n\n"
-                . $this->messages->startText(),
+                . $this->messages->startText()
+                . "\n\n" . $this->messages->balanceLine($balance),
             "reset",
         );
+
+        if ($balance < 1) {
+            $this->showPackages();
+        }
     }
 
     public function help(): void
@@ -219,6 +240,11 @@ class PsychologistBotHandler extends WebhookHandler
             return;
         }
 
+        if ($this->matches($label, PsychologistMessageBuilder::BTN_PACKAGES, "пакеты", "купить сообщения")) {
+            $this->showPackages();
+            return;
+        }
+
         $profile = $this->profile();
 
         if ($profile->consent_at === null) {
@@ -266,6 +292,17 @@ class PsychologistBotHandler extends WebhookHandler
             return;
         }
 
+        $balance = $this->remainingMessages($profile);
+        if ($balance < 1) {
+            $this->sendIntentional(
+                $this->messages->noMessagesText($balance),
+                null,
+                "paywall_empty",
+            );
+            $this->showPackages();
+            return;
+        }
+
         try {
             $result = $this->conversationService->reply($profile, $value);
         } catch (Throwable $e) {
@@ -280,6 +317,8 @@ class PsychologistBotHandler extends WebhookHandler
             return;
         }
 
+        $remaining = $this->consumeMessage($profile);
+
         $this->sendIntentional(
             $result["content"],
             $this->messages->afterReplyKeyboard(),
@@ -287,8 +326,16 @@ class PsychologistBotHandler extends WebhookHandler
             [
                 "input_tokens" => $result["input_tokens"],
                 "output_tokens" => $result["output_tokens"],
+                "remaining_messages" => $remaining,
             ],
         );
+
+        if ($remaining !== null && $remaining <= 5) {
+            $this->sendTextWithReplyKeyboard(
+                $this->messages->balanceLine($remaining),
+                "low_balance",
+            );
+        }
     }
 
     protected function handleCallbackQuery(): void
@@ -305,6 +352,11 @@ class PsychologistBotHandler extends WebhookHandler
 
         if (preg_match('/^psychologist_mood_([1-9]|10)$/', $action, $matches) === 1) {
             $this->saveMood((int) $matches[1]);
+            return;
+        }
+
+        if (preg_match('/^psychologist_buy_([1-9][0-9]*)$/', $action, $matches) === 1) {
+            $this->buyPackage((int) $matches[1]);
             return;
         }
 
@@ -375,6 +427,9 @@ class PsychologistBotHandler extends WebhookHandler
             case "psychologist_style_brief":
                 $this->setStyle("brief");
                 break;
+            case "psychologist_packages":
+                $this->showPackages();
+                break;
             case "psychologist_crisis":
                 $this->crisis();
                 break;
@@ -408,10 +463,18 @@ class PsychologistBotHandler extends WebhookHandler
         }
 
         $this->conversationService->resetSession($profile);
+        $balance = $this->remainingMessages($profile);
+
         $this->sendTextWithReplyKeyboard(
-            "Спасибо, что доверяешь. Я рядом.\n\n" . $this->messages->startText(),
+            "Спасибо, что доверяешь. Я рядом.\n\n"
+                . $this->messages->startText()
+                . "\n\n" . $this->messages->balanceLine($balance),
             "consent_accepted",
         );
+
+        if ($balance < 1) {
+            $this->showPackages();
+        }
     }
 
     private function forgetConfirm(): void
@@ -454,6 +517,135 @@ class PsychologistBotHandler extends WebhookHandler
             $this->messages->settingsKeyboard(),
             "style_saved",
             ["style" => $style],
+        );
+    }
+
+    private function showPackages(): void
+    {
+        $prefix = (string) config(
+            "payments.psychologist.product_prefix",
+            "psychologist.messages.",
+        );
+
+        $products = PaymentProduct::query()
+            ->active()
+            ->where("code", "like", $prefix . "%")
+            ->with(["prices" => fn ($query) => $query
+                ->where("provider", "telegram_stars")
+                ->where("is_active", true)])
+            ->orderBy("entitlement_quantity")
+            ->get();
+
+        $options = [];
+        foreach ($products as $product) {
+            $price = $product->prices->first();
+            if ($price === null) {
+                continue;
+            }
+
+            $options[] = [
+                "id" => (int) $product->id,
+                "label" => "{$product->name} — {$price->amount_minor} ⭐",
+            ];
+        }
+
+        if ($options === []) {
+            $message = "Пакеты сообщений пока недоступны. Попробуй позже.";
+            $this->sendTextWithReplyKeyboard($message, "psychologist_packages_empty");
+            return;
+        }
+
+        $this->sendIntentional(
+            $this->messages->packagesText(),
+            $this->messages->packagesKeyboard($options),
+            "psychologist_packages",
+        );
+    }
+
+    private function buyPackage(int $productId): void
+    {
+        try {
+            $product = PaymentProduct::query()
+                ->active()
+                ->whereKey($productId)
+                ->firstOrFail();
+
+            $intent = $this->payments->createIntent(
+                $this->customerKey($this->profile()),
+                (string) $product->code,
+                "telegram_stars",
+                ["source" => "psychologist_bot"],
+            );
+
+            $instruction = $this->payments->instruction($intent);
+
+            $this->chat
+                ->invoice($instruction->title)
+                ->description($instruction->description)
+                ->payload($instruction->payload)
+                ->currency($instruction->currency)
+                ->providerToken($instruction->providerToken)
+                ->addItem(
+                    $instruction->prices[0]["label"],
+                    (int) $instruction->prices[0]["amount"],
+                )
+                ->send();
+
+            $this->logOutgoing("Выставлен счёт на пакет сообщений", [
+                "handler_action" => "psychologist_invoice_created",
+                "product_code" => $product->code,
+                "intent_uuid" => $intent->uuid,
+            ]);
+        } catch (Throwable $e) {
+            Log::error("Psychologist payment invoice failed", [
+                "error_class" => $e::class,
+                "product_id" => $productId,
+            ]);
+
+            $this->sendTextWithReplyKeyboard(
+                "Не удалось выставить счёт. Попробуй ещё раз позже.",
+                "psychologist_invoice_failed",
+            );
+        }
+    }
+
+    private function remainingMessages(PsychologistProfile $profile): int
+    {
+        return $this->entitlements->balance(
+            $this->customerKey($profile),
+            "psychologist_message",
+        );
+    }
+
+    private function consumeMessage(PsychologistProfile $profile): ?int {
+        $key = $this->customerKey($profile);
+        $reference = "psychologist:{$profile->id}:{$this->request->input('update_id')}";
+
+        $consumed = $this->entitlements->consume(
+            $key,
+            "psychologist_message",
+            1,
+            $reference,
+        );
+
+        if ($consumed === null) {
+            Log::warning("Psychologist message was not consumed", [
+                "profile_id" => $profile->id,
+            ]);
+
+            return null;
+        }
+
+        return max(0, (int) $consumed["after"]);
+    }
+
+    private function customerKey(PsychologistProfile $profile): string
+    {
+        $profile->loadMissing("chat");
+
+        return CustomerKey::telegram(
+            (int) $profile->telegraph_bot_id,
+            (string) ($profile->chat?->chat_id ?? ""),
         );
     }
 
