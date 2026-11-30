@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E7E1D5"/>
+      <stop offset="100%" stop-color="#CFC8BA"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#stone)"/>
+  <circle cx="410" cy="82" r="110" fill="#FFFFFF" opacity=".22" filter="url(#soft)"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" text-anchor="middle">
+    <text x="262" y="286" font-size="224" font-weight="bold" letter-spacing="-7" fill="#B4AC9D">VIN</text>
+    <text x="255" y="280" font-size="224" font-weight="bold" letter-spacing="-7" fill="#F9F6EE" opacity=".8">VIN</text>
+    <text x="258" y="282" font-size="224" font-weight="bold" letter-spacing="-7" fill="#5C574D">VIN</text>
+  </g>
+  <g>
+    <rect x="92" y="330" width="328" height="84" rx="42" fill="#A61C24"/>
+    <rect x="96" y="334" width="320" height="76" rx="38" fill="none" stroke="#D45B60" stroke-width="2" opacity=".8"/>
+    <text x="256" y="386" font-size="42" font-weight="bold" letter-spacing="9" fill="#FFF7EF" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif">ОТЧЁТ</text>
+  </g>
+</svg>

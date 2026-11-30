@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="35%" r="78%">
+      <stop offset="0%" stop-color="#FF4D45"/>
+      <stop offset="62%" stop-color="#E51B24"/>
+      <stop offset="100%" stop-color="#A80B13"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#61040A" flood-opacity=".5"/>
+    </filter>
+    <filter id="pillShadow" x="-30%" y="-30%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="9" stdDeviation="6" flood-color="#61040A" flood-opacity=".55"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="245" r="188" fill="#FF6A5E" opacity=".14"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" text-anchor="middle" filter="url(#shadow)">
+    <text x="268" y="290" font-size="224" font-weight="bold" letter-spacing="-7" fill="#7A0710">VIN</text>
+    <text x="263" y="285" font-size="224" font-weight="bold" letter-spacing="-7" fill="#B40E17">VIN</text>
+    <text x="258" y="280" font-size="224" font-weight="bold" letter-spacing="-7" fill="#F8F5F0">VIN</text>
+  </g>
+  <g filter="url(#pillShadow)">
+    <rect x="92" y="330" width="328" height="84" rx="42" fill="#F8F5F0"/>
+    <text x="256" y="386" font-size="42" font-weight="bold" letter-spacing="9" fill="#C5121D" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif">ОТЧЁТ</text>
+  </g>
+  <path d="M 104 120 C 160 78 352 78 408 120" fill="none" stroke="#FFFFFF" stroke-width="2" opacity=".22"/>
+</svg>

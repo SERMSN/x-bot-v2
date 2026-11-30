@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="46%" cy="38%" r="82%">
+      <stop offset="0%" stop-color="#145B63"/>
+      <stop offset="52%" stop-color="#0A2C34"/>
+      <stop offset="100%" stop-color="#041014"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".26"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity=".08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity=".15"/>
+    </linearGradient>
+    <linearGradient id="text" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#DFFFF8"/>
+      <stop offset="100%" stop-color="#8DE9D8"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="drop" x="-30%" y="-30%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="235" r="150" fill="#42E8CD" opacity=".18" filter="url(#glow)"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" text-anchor="middle" filter="url(#drop)">
+    <text x="256" y="281" font-size="224" font-weight="bold" letter-spacing="-7" fill="url(#text)">VIN</text>
+  </g>
+  <g filter="url(#drop)">
+    <rect x="90" y="328" width="332" height="88" rx="44" fill="url(#glass)" stroke="#C8FFF4" stroke-opacity=".48" stroke-width="3"/>
+    <path d="M 130 342 C 180 330 332 330 382 342" fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+    <text x="256" y="387" font-size="42" font-weight="bold" letter-spacing="9" fill="#F2FFFC" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif">ОТЧЁТ</text>
+  </g>
+  <circle cx="410" cy="98" r="7" fill="#7DFFE9" opacity=".75"/>
+</svg>
