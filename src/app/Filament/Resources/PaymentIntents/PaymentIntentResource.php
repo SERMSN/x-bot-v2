@@ -5,7 +5,6 @@ namespace App\Filament\Resources\PaymentIntents;
 use App\Filament\Resources\PaymentIntents\Pages\ListPaymentIntents;
 use App\Filament\Resources\PaymentIntents\Tables\PaymentIntentsTable;
 use App\Models\PaymentIntent;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -19,7 +18,6 @@ class PaymentIntentResource extends Resource
     protected static ?int $navigationSort = 403;
     protected static ?string $modelLabel = "Платёж";
     protected static ?string $pluralModelLabel = "Платежи";
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-credit-card";
 
     public static function form(Schema $schema): Schema
     {

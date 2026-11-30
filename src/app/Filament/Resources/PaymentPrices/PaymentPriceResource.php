@@ -6,7 +6,6 @@ use App\Filament\Resources\PaymentPrices\Pages\ManagePaymentPrices;
 use App\Filament\Resources\PaymentPrices\Schemas\PaymentPriceForm;
 use App\Filament\Resources\PaymentPrices\Tables\PaymentPricesTable;
 use App\Models\PaymentPrice;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -20,7 +19,6 @@ class PaymentPriceResource extends Resource
     protected static ?int $navigationSort = 401;
     protected static ?string $modelLabel = "Цена";
     protected static ?string $pluralModelLabel = "Цены";
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-tag";
 
     public static function form(Schema $schema): Schema
     {

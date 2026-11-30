@@ -6,7 +6,6 @@ use App\Filament\Resources\PaymentProducts\Pages\ManagePaymentProducts;
 use App\Filament\Resources\PaymentProducts\Schemas\PaymentProductForm;
 use App\Filament\Resources\PaymentProducts\Tables\PaymentProductsTable;
 use App\Models\PaymentProduct;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -21,7 +20,6 @@ class PaymentProductResource extends Resource
     protected static ?int $navigationSort = 400;
     protected static ?string $modelLabel = "Продукт";
     protected static ?string $pluralModelLabel = "Продукты";
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-shopping-bag";
 
     public static function form(Schema $schema): Schema
     {

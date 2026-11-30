@@ -5,7 +5,6 @@ namespace App\Filament\Resources\PaymentEvents;
 use App\Filament\Resources\PaymentEvents\Pages\ListPaymentEvents;
 use App\Filament\Resources\PaymentEvents\Tables\PaymentEventsTable;
 use App\Models\PaymentEvent;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -19,7 +18,6 @@ class PaymentEventResource extends Resource
     protected static ?int $navigationSort = 404;
     protected static ?string $modelLabel = "Событие";
     protected static ?string $pluralModelLabel = "События";
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-bolt";
 
     public static function form(Schema $schema): Schema
     {

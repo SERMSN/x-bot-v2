@@ -5,7 +5,6 @@ namespace App\Filament\Resources\PaymentOutbox;
 use App\Filament\Resources\PaymentOutbox\Pages\ListPaymentOutbox;
 use App\Filament\Resources\PaymentOutbox\Tables\PaymentOutboxTable;
 use App\Models\PaymentOutbox;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -20,7 +19,6 @@ class PaymentOutboxResource extends Resource
     protected static ?string $modelLabel = "Событие outbox";
     protected static ?string $slug = "payment-outbox";
     protected static ?string $pluralModelLabel = "Outbox";
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-arrow-path";
 
     public static function form(Schema $schema): Schema
     {

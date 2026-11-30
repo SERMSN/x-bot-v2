@@ -6,7 +6,6 @@ use App\Filament\Resources\PaymentProviderAccounts\Pages\ManagePaymentProviderAc
 use App\Filament\Resources\PaymentProviderAccounts\Schemas\PaymentProviderAccountForm;
 use App\Filament\Resources\PaymentProviderAccounts\Tables\PaymentProviderAccountsTable;
 use App\Models\PaymentProviderAccount;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -20,7 +19,6 @@ class PaymentProviderAccountResource extends Resource
     protected static ?int $navigationSort = 402;
     protected static ?string $modelLabel = "Провайдер";
     protected static ?string $pluralModelLabel = "Провайдеры";
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-key";
 
     public static function form(Schema $schema): Schema
     {

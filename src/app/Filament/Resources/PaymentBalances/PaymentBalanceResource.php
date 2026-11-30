@@ -5,7 +5,6 @@ namespace App\Filament\Resources\PaymentBalances;
 use App\Filament\Resources\PaymentBalances\Pages\ListPaymentBalances;
 use App\Filament\Resources\PaymentBalances\Tables\PaymentBalancesTable;
 use App\Models\PaymentCustomer;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -20,7 +19,6 @@ class PaymentBalanceResource extends Resource
     protected static ?int $navigationSort = 399;
     protected static ?string $modelLabel = "Баланс клиента";
     protected static ?string $pluralModelLabel = "Балансы клиентов";
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-wallet";
 
     public static function form(Schema $schema): Schema
     {

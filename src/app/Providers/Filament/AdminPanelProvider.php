@@ -70,7 +70,9 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make("Настройки")->icon(
                     "heroicon-o-cog-8-tooth",
                 ),
-                NavigationGroup::make("Платежи"),
+                NavigationGroup::make("Платежи")->icon(
+                    "heroicon-o-banknotes",
+                ),
             ])
             ->middleware([
                 EncryptCookies::class,
