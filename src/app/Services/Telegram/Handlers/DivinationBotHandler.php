@@ -2,15 +2,34 @@
 
 namespace App\Services\Telegram\Handlers;
 
+use App\Models\PaymentProduct;
+use App\Payments\Services\EntitlementService;
+use App\Payments\Services\PaymentService;
+use App\Payments\Support\CustomerKey;
 use App\Services\Telegram\Support\CallbackAction;
 use DefStudio\Telegraph\Handlers\WebhookHandler;
 use DefStudio\Telegraph\Keyboard\Button;
 use DefStudio\Telegraph\Keyboard\Keyboard;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Stringable;
+use Throwable;
 
 class DivinationBotHandler extends WebhookHandler
 {
+    private const ENTITLEMENT_TYPE = "divination_generation";
+
+    protected EntitlementService $entitlements;
+    protected PaymentService $payments;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->entitlements = app(EntitlementService::class);
+        $this->payments = app(PaymentService::class);
+    }
+
     private const PREDICTIONS = [
         "Сегодня подходящий день для нового шага.",
         "Терпение сейчас принесет лучший результат.",
@@ -121,7 +140,11 @@ class DivinationBotHandler extends WebhookHandler
 
     public function start(): void
     {
+        $this->ensureWelcomeGenerations();
+        $balance = $this->remainingGenerations();
+
         $message = "🔮 *Бот-оракул*\n\n";
+        $message .= "Осталось генераций: *{$balance}*.\n";
         $message .= "Действие: выберите формат предсказания.";
 
         $this->chat
@@ -133,16 +156,23 @@ class DivinationBotHandler extends WebhookHandler
 
     public function help(): void
     {
+        $this->ensureWelcomeGenerations();
+
         $message = "📚 *Помощь*\n\n";
         $message .= "Команды:\n";
         $message .= "/start — Главное меню\n";
         $message .= "/help — Справка\n";
         $message .= "/predict — Случайное предсказание\n";
-        $message .= "/card — Карта предсказания\n\n";
+        $message .= "/card — Карта предсказания\n";
+        $message .= "/paysupport — Поддержка по оплате\n";
+        $message .= "/terms — Условия\n";
+        $message .= "/support — Поддержка\n\n";
+        $message .= "Осталось генераций: *{$this->remainingGenerations()}*.\n\n";
         $message .= "Возможности:\n";
         $message .= "• Случайное короткое предсказание\n";
         $message .= "• Карты из локальной колоды проекта\n";
-        $message .= "• Быстрый переход между двумя типами предсказаний";
+        $message .= "• Быстрый переход между двумя типами предсказаний\n";
+        $message .= "• Пакеты генераций за Telegram Stars";
 
         $this->chat
             ->markdown($message)
@@ -162,10 +192,19 @@ class DivinationBotHandler extends WebhookHandler
 
     public function random_prediction(bool $editCurrent = false): void
     {
+        $this->ensureWelcomeGenerations();
+
+        $remaining = $this->consumeGeneration();
+        if ($remaining === null) {
+            $this->showPaywall();
+            return;
+        }
+
         $prediction = self::PREDICTIONS[array_rand(self::PREDICTIONS)];
 
         $message = "🔯 *Ваше предсказание*\n\n";
         $message .= $prediction;
+        $message .= "\n\n_Осталось генераций: {$remaining}._";
 
         $this->messageTarget($editCurrent)
             ->markdown($message)
@@ -175,6 +214,14 @@ class DivinationBotHandler extends WebhookHandler
 
     public function random_card_prediction(bool $editCurrent = false): void
     {
+        $this->ensureWelcomeGenerations();
+
+        $remaining = $this->consumeGeneration();
+        if ($remaining === null) {
+            $this->showPaywall();
+            return;
+        }
+
         $card = self::CARDS[array_rand(self::CARDS)];
         $imagePath = $this->resolveCardImagePath($card);
 
@@ -182,11 +229,36 @@ class DivinationBotHandler extends WebhookHandler
         $message .= "*Карта:* {$card["name"]}\n";
         $message .= "*Значение:* {$card["meaning"]}\n\n";
         $message .= "{$card["description"]}";
+        $message .= "\n\n_Осталось генераций: {$remaining}._";
 
         $this->chat
             ->markdown($message)
             ->photo($imagePath)
             ->keyboard($this->cardResultKeyboard())
+            ->send();
+    }
+
+    public function paysupport(): void
+    {
+        $this->chat
+            ->markdown("💬 *Поддержка по оплате*\n\nЕсли оплата прошла, но генерации не зачислились, напишите дату, сумму и количество генераций.")
+            ->keyboard($this->helpKeyboard())
+            ->send();
+    }
+
+    public function terms(): void
+    {
+        $this->chat
+            ->markdown("📄 *Условия*\n\nГенерации — цифровая развлекательная услуга.\nПакеты зачисляются после оплаты и не сгорают.\nВозврат возможен при технической ошибке или двойном списании.")
+            ->keyboard($this->helpKeyboard())
+            ->send();
+    }
+
+    public function support(): void
+    {
+        $this->chat
+            ->markdown("🆘 *Поддержка*\n\nОпишите проблему в этот чат. Если вопрос об оплате — приложите дату, сумму и количество генераций.")
+            ->keyboard($this->helpKeyboard())
             ->send();
     }
 
@@ -202,6 +274,11 @@ class DivinationBotHandler extends WebhookHandler
 
         $action = CallbackAction::parse($callbackData);
 
+        if (preg_match('/^divination_buy_([1-9][0-9]*)$/', $action, $matches) === 1) {
+            $this->buyPackage((int) $matches[1]);
+            return;
+        }
+
         switch ($action) {
             case "random_prediction":
             case "random_prediction_new":
@@ -209,6 +286,9 @@ class DivinationBotHandler extends WebhookHandler
                 break;
             case "random_card_prediction":
                 $this->random_card_prediction(true);
+                break;
+            case "divination_packages":
+                $this->showPackages();
                 break;
             case "help":
                 $this->help();
@@ -230,6 +310,169 @@ class DivinationBotHandler extends WebhookHandler
         }
 
         $this->start();
+    }
+
+    private function ensureWelcomeGenerations(): void
+    {
+        $welcome = max(0, (int) config(
+            "payments.divination.welcome_generations",
+            5,
+        ));
+
+        if ($welcome < 1) {
+            return;
+        }
+
+        $this->entitlements->grantManual(
+            $this->customerKey(),
+            self::ENTITLEMENT_TYPE,
+            $welcome,
+            "welcome:divination:{$this->bot->id}:{$this->chat->chat_id}",
+            ["source" => "welcome_bonus"],
+        );
+    }
+
+    private function remainingGenerations(): int
+    {
+        return $this->entitlements->balance(
+            $this->customerKey(),
+            self::ENTITLEMENT_TYPE,
+        );
+    }
+
+    private function consumeGeneration(): ?int
+    {
+        $consumed = $this->entitlements->consume(
+            $this->customerKey(),
+            self::ENTITLEMENT_TYPE,
+            1,
+            "divination:{$this->bot->id}:{$this->chat->chat_id}:{$this->request->input("update_id")}",
+        );
+
+        return $consumed === null
+            ? null
+            : max(0, (int) $consumed["after"]);
+    }
+
+    private function customerKey(): string
+    {
+        return CustomerKey::telegram(
+            (int) $this->bot->id,
+            (string) ($this->chat->chat_id ?? ""),
+        );
+    }
+
+    private function showPaywall(): void
+    {
+        $this->chat
+            ->markdown("🔮 *Генерации закончились*\n\nВыберите пакет, чтобы продолжить. Генерации не сгорают.")
+            ->keyboard($this->packagesKeyboard())
+            ->send();
+    }
+
+    private function showPackages(): void
+    {
+        $options = $this->packages();
+
+        if ($options === []) {
+            $this->chat
+                ->markdown("Пакеты генераций пока недоступны. Попробуйте позже.")
+                ->keyboard($this->mainMenuKeyboard())
+                ->send();
+            return;
+        }
+
+        $this->chat
+            ->markdown("💳 *Пакеты генераций*\n\nВыберите пакет. Оплата проходит внутри Telegram через Stars. Генерации не сгорают.")
+            ->keyboard($this->packagesKeyboard())
+            ->send();
+    }
+
+    /**
+     * @return array<int, array{id: int, label: string}>
+     */
+    private function packages(): array
+    {
+        $prefix = (string) config(
+            "payments.divination.product_prefix",
+            "divination.generations.",
+        );
+
+        $products = PaymentProduct::query()
+            ->active()
+            ->where("code", "like", $prefix . "%")
+            ->with(["prices" => fn ($query) => $query
+                ->where("provider", "telegram_stars")
+                ->where("is_active", true)])
+            ->orderBy("entitlement_quantity")
+            ->get();
+
+        $options = [];
+        foreach ($products as $product) {
+            $price = $product->prices->first();
+            if ($price === null) {
+                continue;
+            }
+
+            $options[] = [
+                "id" => (int) $product->id,
+                "label" => "{$product->name} — {$price->amount_minor} ⭐",
+            ];
+        }
+
+        return $options;
+    }
+
+    private function packagesKeyboard(): Keyboard
+    {
+        $buttons = [];
+        foreach ($this->packages() as $option) {
+            $buttons[] = Button::make($option["label"])
+                ->action("divination_buy_{$option["id"]}");
+        }
+
+        return Keyboard::make()->buttons($buttons)->chunk(1);
+    }
+
+    private function buyPackage(int $productId): void
+    {
+        try {
+            $product = PaymentProduct::query()
+                ->active()
+                ->whereKey($productId)
+                ->firstOrFail();
+
+            $intent = $this->payments->createIntent(
+                $this->customerKey(),
+                (string) $product->code,
+                "telegram_stars",
+                ["source" => "divination_bot"],
+            );
+
+            $instruction = $this->payments->instruction($intent);
+
+            $this->chat
+                ->invoice($instruction->title)
+                ->description($instruction->description)
+                ->payload($instruction->payload)
+                ->currency($instruction->currency)
+                ->providerToken($instruction->providerToken)
+                ->addItem(
+                    $instruction->prices[0]["label"],
+                    (int) $instruction->prices[0]["amount"],
+                )
+                ->send();
+        } catch (Throwable $e) {
+            Log::error("Divination payment invoice failed", [
+                "error_class" => $e::class,
+                "product_id" => $productId,
+            ]);
+
+            $this->chat
+                ->markdown("Не удалось выставить счёт. Попробуйте ещё раз позже.")
+                ->keyboard($this->helpKeyboard())
+                ->send();
+        }
     }
 
     private function messageTarget(bool $editCurrent): mixed
@@ -314,6 +557,7 @@ class DivinationBotHandler extends WebhookHandler
                 Button::make("🃏 Генерация карты")->action(
                     "random_card_prediction",
                 ),
+                Button::make("💳 Пакеты")->action("divination_packages"),
                 Button::make("❓ Помощь")->action("help"),
             ])
             ->chunk(1);
@@ -329,6 +573,7 @@ class DivinationBotHandler extends WebhookHandler
                 Button::make("🃏 Карта предсказания")->action(
                     "random_card_prediction",
                 ),
+                Button::make("💳 Пакеты")->action("divination_packages"),
                 Button::make("🏠 На главную")->action("start"),
             ])
             ->chunk(1);
@@ -344,6 +589,7 @@ class DivinationBotHandler extends WebhookHandler
                 Button::make("🃏 Перейти к карте")->action(
                     "random_card_prediction",
                 ),
+                Button::make("💳 Пакеты")->action("divination_packages"),
                 Button::make("🏠 На главную")->action("start"),
             ])
             ->chunk(1);
@@ -357,6 +603,7 @@ class DivinationBotHandler extends WebhookHandler
                 Button::make("🔯 Перейти к предсказанию")->action(
                     "random_prediction_new",
                 ),
+                Button::make("💳 Пакеты")->action("divination_packages"),
                 Button::make("🏠 На главную")->action("start"),
             ])
             ->chunk(1);

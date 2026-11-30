@@ -17,6 +17,18 @@ return [
         "stars_rub_rate" => (float) env("PAYMENTS_STARS_RUB_RATE", 1.5),
     ],
 
+    "divination" => [
+        "product_prefix" => env(
+            "PAYMENTS_DIVINATION_PRODUCT_PREFIX",
+            "divination.generations.",
+        ),
+        "entitlement_type" => "divination_generation",
+        "welcome_generations" => (int) env(
+            "PAYMENTS_DIVINATION_WELCOME_GENERATIONS",
+            5,
+        ),
+    ],
+
     "psychologist" => [
         "product_prefix" => env(
             "PAYMENTS_PSYCHOLOGIST_PRODUCT_PREFIX",
@@ -32,6 +44,7 @@ return [
     "entitlement_labels" => [
         "vin_report" => "VIN-отчёты",
         "psychologist_message" => "Сообщения «Тихо»",
+        "divination_generation" => "Генерации «Оракул»",
     ],
 
     "legacy" => [

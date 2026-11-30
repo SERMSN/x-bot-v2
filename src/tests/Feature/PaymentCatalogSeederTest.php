@@ -16,8 +16,8 @@ class PaymentCatalogSeederTest extends TestCase
     {
         $this->seed(PaymentCatalogSeeder::class);
 
-        $this->assertSame(7, PaymentProduct::query()->count());
-        $this->assertSame(7, PaymentPrice::query()->count());
+        $this->assertSame(11, PaymentProduct::query()->count());
+        $this->assertSame(11, PaymentPrice::query()->count());
         $this->assertDatabaseHas("payment_products", [
             "code" => "vin.reports.10",
             "entitlement_type" => "vin_report",
@@ -30,6 +30,11 @@ class PaymentCatalogSeederTest extends TestCase
         $this->assertDatabaseHas("payment_products", [
             "code" => "psychologist.messages.100",
             "entitlement_type" => "psychologist_message",
+            "entitlement_quantity" => 100,
+        ]);
+        $this->assertDatabaseHas("payment_products", [
+            "code" => "divination.generations.100",
+            "entitlement_type" => "divination_generation",
             "entitlement_quantity" => 100,
         ]);
         $this->assertDatabaseHas("payment_products", [

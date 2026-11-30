@@ -27,6 +27,7 @@ class PaymentCatalogSeeder extends Seeder
         }
 
         $this->seedPsychologistProducts();
+        $this->seedDivinationProducts();
 
         foreach ($plans as $plan) {
             $count = max(1, (int) $plan->report_count);
@@ -70,6 +71,48 @@ class PaymentCatalogSeeder extends Seeder
             );
         }
     }
+    private function seedDivinationProducts(): void
+    {
+        $products = [
+            ["quantity" => 5, "stars" => 5],
+            ["quantity" => 20, "stars" => 15],
+            ["quantity" => 50, "stars" => 40],
+            ["quantity" => 100, "stars" => 75],
+        ];
+
+        foreach ($products as $item) {
+            $product = PaymentProduct::query()->updateOrCreate(
+                ["code" => "divination.generations.{$item["quantity"]}"],
+                [
+                    "name" => "{$item["quantity"]} генераций",
+                    "description" => "Пакет из {$item["quantity"]} предсказаний для «Оракула».",
+                    "type" => "credit_pack",
+                    "entitlement_type" => (string) config(
+                        "payments.divination.entitlement_type",
+                        "divination_generation",
+                    ),
+                    "entitlement_quantity" => $item["quantity"],
+                    "entitlement_duration_days" => null,
+                    "is_active" => true,
+                    "meta" => ["source" => "divination_catalog"],
+                ],
+            );
+
+            PaymentPrice::query()->updateOrCreate(
+                [
+                    "payment_product_id" => $product->id,
+                    "provider" => "telegram_stars",
+                    "currency" => "XTR",
+                ],
+                [
+                    "amount_minor" => $item["stars"],
+                    "is_active" => true,
+                    "meta" => ["source" => "divination_catalog"],
+                ],
+            );
+        }
+    }
+
     private function seedPsychologistProducts(): void
     {
         $products = [
