@@ -23,6 +23,10 @@ return [
             "psychologist.messages.",
         ),
         "entitlement_type" => "psychologist_message",
+        "welcome_messages" => (int) env(
+            "PAYMENTS_PSYCHOLOGIST_WELCOME_MESSAGES",
+            5,
+        ),
     ],
 
     "legacy" => [

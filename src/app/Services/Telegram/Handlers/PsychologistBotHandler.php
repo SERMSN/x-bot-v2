@@ -45,7 +45,7 @@ class PsychologistBotHandler extends WebhookHandler
 
         if ($profile->consent_at === null) {
             $this->sendIntentional(
-                $this->messages->consentText(),
+                $this->messages->consentText($this->welcomeMessages()),
                 $this->messages->consentKeyboard(),
                 "consent",
             );
@@ -483,10 +483,22 @@ class PsychologistBotHandler extends WebhookHandler
     private function consent(): void
     {
         $profile = $this->profile();
+        $isFirstConsent = $profile->consent_at === null;
 
-        if ($profile->consent_at === null) {
+        if ($isFirstConsent) {
             $profile->consent_at = now();
             $profile->save();
+
+            $welcomeMessages = $this->welcomeMessages();
+            if ($welcomeMessages > 0) {
+                $this->entitlements->grantManual(
+                    $this->customerKey($profile),
+                    "psychologist_message",
+                    $welcomeMessages,
+                    "welcome:psychologist:{$profile->id}",
+                    ["source" => "welcome_bonus"],
+                );
+            }
         }
 
         $this->conversationService->resetSession($profile);
@@ -634,6 +646,14 @@ class PsychologistBotHandler extends WebhookHandler
                 "psychologist_invoice_failed",
             );
         }
+    }
+
+    private function welcomeMessages(): int
+    {
+        return max(0, (int) config(
+            "payments.psychologist.welcome_messages",
+            5,
+        ));
     }
 
     private function remainingMessages(PsychologistProfile $profile): int

@@ -185,4 +185,47 @@ class PsychologistWebhookTest extends TestCase
             "user_messages" => 1,
         ]);
     }
+
+    public function test_first_consent_grants_five_welcome_messages(): void
+    {
+        Cache::flush();
+
+        $bot = TelegramBot::query()->create([
+            "token" => "123456:psychologist-welcome-token",
+            "name" => "Тихо",
+            "handler_class" => "psychologist",
+        ]);
+
+        Http::fake([
+            "api.telegram.org/*" => Http::response(["ok" => true, "result" => ["message_id" => 1]]),
+        ]);
+        Http::preventStrayRequests();
+
+        $this->postJson(
+            route("webhook.telegram.token", ["token" => $bot->token]),
+            [
+                "update_id" => 9200,
+                "callback_query" => [
+                    "id" => 123,
+                    "from" => ["id" => 8008, "is_bot" => false, "first_name" => "Test"],
+                    "message" => [
+                        "message_id" => 30,
+                        "date" => time(),
+                        "chat" => ["id" => 8008, "type" => "private"],
+                        "text" => "Согласие",
+                    ],
+                    "data" => "action:psychologist_consent",
+                ],
+            ],
+        )->assertOk();
+
+        $this->assertDatabaseHas("psychologist_profiles", [
+            "telegraph_bot_id" => $bot->id,
+        ]);
+        $this->assertDatabaseHas("payment_entitlements", [
+            "type" => "psychologist_message",
+            "quantity_total" => 5,
+            "quantity_used" => 0,
+        ]);
+    }
 }
