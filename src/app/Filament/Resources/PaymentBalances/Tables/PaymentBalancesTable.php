@@ -44,20 +44,11 @@ class PaymentBalancesTable
                     ->label("Чат")
                     ->getStateUsing(fn (PaymentCustomer $record) => self::parts($record)[1] ?? "—")
                     ->copyable(),
-                TextColumn::make("vin_balance")
-                    ->label("VIN-отчёты")
-                    ->getStateUsing(fn (PaymentCustomer $record) => self::balance($record, "vin_report"))
-                    ->badge()
-                    ->color("success"),
-                TextColumn::make("psychologist_balance")
-                    ->label("Сообщения «Тихо»")
-                    ->getStateUsing(fn (PaymentCustomer $record) => self::balance($record, "psychologist_message"))
-                    ->badge()
-                    ->color("warning"),
-                TextColumn::make("other_balances")
-                    ->label("Другие")
-                    ->getStateUsing(fn (PaymentCustomer $record) => self::otherBalances($record))
-                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make("balances")
+                    ->label("Баланс")
+                    ->getStateUsing(fn (PaymentCustomer $record) => self::balances($record))
+                    ->listWithLineBreaks()
+                    ->placeholder("—"),
                 TextColumn::make("updated_at")
                     ->label("Обновлено")
                     ->dateTime()
@@ -135,10 +126,13 @@ class PaymentBalancesTable
             ->pluck("entitlement_type", "entitlement_type")
             ->all();
 
-        return $options ?: [
-            "vin_report" => "vin_report",
-            "psychologist_message" => "psychologist_message",
-        ];
+        $labels = self::labels();
+
+        return collect($options ?: ["vin_report", "psychologist_message"])
+            ->mapWithKeys(fn (string $type) => [
+                $type => ($labels[$type] ?? $type) . " ({$type})",
+            ])
+            ->all();
     }
 
     /**
@@ -162,27 +156,33 @@ class PaymentBalancesTable
             : "—";
     }
 
-    private static function balance(PaymentCustomer $customer, string $type): int
+    /**
+     * @return array<int, string>
+     */
+    private static function balances(PaymentCustomer $customer): array
     {
-        return (int) $customer->entitlements
-            ->filter(fn (PaymentEntitlement $entitlement) => $entitlement->type === $type)
-            ->filter(fn (PaymentEntitlement $entitlement) => $entitlement->expires_at === null
-                || $entitlement->expires_at->isFuture())
-            ->sum(fn (PaymentEntitlement $entitlement) => $entitlement->remaining());
-    }
+        $labels = self::labels();
 
-    private static function otherBalances(PaymentCustomer $customer): string
-    {
-        $known = ["vin_report", "psychologist_message"];
-        $groups = $customer->entitlements
-            ->filter(fn (PaymentEntitlement $entitlement) => !in_array($entitlement->type, $known, true))
+        return $customer->entitlements
             ->filter(fn (PaymentEntitlement $entitlement) => $entitlement->expires_at === null
                 || $entitlement->expires_at->isFuture())
             ->groupBy("type")
-            ->map(fn ($items, $type) => $type . ": " . $items->sum(
-                fn (PaymentEntitlement $entitlement) => $entitlement->remaining(),
-            ));
+            ->map(function ($items, string $type) use ($labels): string {
+                $remaining = $items->sum(
+                    fn (PaymentEntitlement $entitlement) => $entitlement->remaining(),
+                );
 
-        return $groups->isEmpty() ? "—" : $groups->implode(", ");
+                return ($labels[$type] ?? $type) . ": " . $remaining;
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function labels(): array
+    {
+        return (array) config("payments.entitlement_labels", []);
     }
 }

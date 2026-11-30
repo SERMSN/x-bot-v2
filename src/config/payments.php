@@ -29,6 +29,11 @@ return [
         ),
     ],
 
+    "entitlement_labels" => [
+        "vin_report" => "VIN-отчёты",
+        "psychologist_message" => "Сообщения «Тихо»",
+    ],
+
     "legacy" => [
         "import_vin_balances" => env("PAYMENTS_IMPORT_VIN_BALANCES", true),
     ],
