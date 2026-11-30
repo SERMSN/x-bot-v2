@@ -17,6 +17,8 @@ class SubscriptionTransactionResource extends Resource
 {
     protected static ?string $model = SubscriptionTransaction::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|UnitEnum|null $navigationGroup = "Подписки";
 
     protected static ?string $navigationLabel = "История подписок";
