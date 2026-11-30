@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#F02B31"/>
+      <stop offset="70%" stop-color="#DE1820"/>
+      <stop offset="100%" stop-color="#C91018"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="410" cy="88" r="92" fill="#FF5A5F" opacity=".22" filter="url(#soft)"/>
+  <circle cx="92" cy="440" r="120" fill="#8E0A12" opacity=".25" filter="url(#soft)"/>
+  <g fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" text-anchor="middle">
+    <text x="256" y="281" font-size="224" font-weight="bold" letter-spacing="-7">VIN</text>
+    <rect x="92" y="329" width="328" height="86" rx="43" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+    <text x="256" y="386" font-size="44" font-weight="bold" letter-spacing="9">ОТЧЁТ</text>
+  </g>
+</svg>
